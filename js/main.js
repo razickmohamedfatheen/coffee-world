@@ -20,35 +20,34 @@ navigation.querySelectorAll('a').forEach((link) => {
 
 document.querySelector('#year').textContent = new Date().getFullYear();
 
-// A static GitHub Pages site has no server endpoint, so prepare a message in
-// the visitor's email app instead of claiming that the form was sent.
+// Submit contact messages to the Web3Forms endpoint.
 const contactForm = document.querySelector('#contact-form');
 const contactStatus = document.querySelector('#form-status');
-const contactEmail = 'replace-with-your-email@example.com';
 
-contactForm.addEventListener('submit', (event) => {
+contactForm.addEventListener('submit', async (event) => {
   event.preventDefault();
-
-  if (contactEmail === 'replace-with-your-email@example.com') {
-    contactStatus.textContent = 'Add your café email address in js/main.js to activate this form.';
-    contactStatus.classList.add('is-error');
-    return;
-  }
-
-  const fields = new FormData(contactForm);
-  const subject = fields.get('subject');
-  const body = [
-    `Name: ${fields.get('name')}`,
-    `Email: ${fields.get('email')}`,
-    '',
-    fields.get('message'),
-  ].join('\n');
-
-  window.location.href = `mailto:${contactEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-  contactStatus.textContent = 'Your email app is opening with your message ready to send.';
+  contactStatus.textContent = 'Sending your message...';
   contactStatus.classList.remove('is-error');
-});
 
+  try {
+    const response = await fetch(contactForm.action, {
+      method: 'POST',
+      body: new FormData(contactForm),
+      headers: { Accept: 'application/json' },
+    });
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+      throw new Error(result.message || 'The message could not be sent.');
+    }
+
+    contactForm.reset();
+    contactStatus.textContent = 'Thanks! Your message has been sent.';
+  } catch (error) {
+    contactStatus.textContent = 'Sorry, the message could not be sent. Please try again later.';
+    contactStatus.classList.add('is-error');
+  }
+});
 // Reveal the main sections, hero image, and coffee cards as they enter view.
 const revealElements = document.querySelectorAll('.story, .menu-section, .menu-card, .quote-section, .visit, .coffee-card, .hero-copy, .hero-image');
 const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
